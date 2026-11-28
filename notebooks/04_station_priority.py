@@ -206,10 +206,15 @@ cfg = RiskConfig(horizon_h=HORIZON_H)
 grid = build_feature_grid(cur[["station_id", "capacity", "lat", "lon"]], wx,
                           read_pdf("gold_station_hour_encoding"), read_pdf("gold_station_encoding"))
 for target in ["departures", "arrivals"]:
-    try:     # production = the version that won the champion/challenger test (notebook 03, step 5)
-        model = mlflow.sklearn.load_model(f"models:/{MODEL_NAME}_{target}@champion")
+    # production = the version that won the champion/challenger test (notebook 03, step 6): alias, or the
+    # 'role' tag in Fabric (its MLflow registry has no aliases), else the latest version
+    name = f"{MODEL_NAME}_{target}"
+    try:
+        model = mlflow.sklearn.load_model(f"models:/{name}@champion")
     except Exception:
-        model = mlflow.sklearn.load_model(f"models:/{MODEL_NAME}_{target}/latest")
+        versions = mlflow.MlflowClient().search_model_versions(f"name='{name}'")
+        champs = [v for v in versions if v.tags.get("role") == "champion"] or versions
+        model = mlflow.sklearn.load_model(f"models:/{name}/{max(int(v.version) for v in champs)}")
     features = list(model.feature_names_in_)          # exact training feature list, stored in the model
     grid[f"pred_{target}"] = np.clip(model.predict(grid[features]), 0, None)
 

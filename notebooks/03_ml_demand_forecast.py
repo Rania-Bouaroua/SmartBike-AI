@@ -395,14 +395,37 @@ save_pdf(enc_station, "gold_station_encoding")
 from mlflow import MlflowClient  # noqa: E402
 
 client = MlflowClient()
+
+
+def set_role(name: str, version: int, role: str) -> None:
+    """Alias champion/challenger; the Fabric MLflow registry has no aliases (404) -> a 'role' tag on the version."""
+    try:
+        client.set_registered_model_alias(name, role, version)
+    except Exception:
+        for v in client.search_model_versions(f"name='{name}'"):
+            if v.tags.get("role") == role and int(v.version) != version:
+                client.delete_model_version_tag(name, v.version, "role")
+        client.set_model_version_tag(name, str(version), "role", role)
+
+
+def get_role(name: str, role: str):
+    try:
+        return client.get_model_version_by_alias(name, role)
+    except Exception:
+        tagged = [v for v in client.search_model_versions(f"name='{name}'") if v.tags.get("role") == role]
+        if not tagged:
+            raise LookupError(f"no {role} for {name}") from None
+        return max(tagged, key=lambda v: int(v.version))
+
+
 decisions = []
 for r in results:
     name = f"{MODEL_NAME}_{r['target']}"
     new_version = max(int(v.version) for v in client.search_model_versions(f"name='{name}'"))
-    client.set_registered_model_alias(name, "challenger", new_version)
+    set_role(name, new_version, "challenger")
     try:
-        champ = client.get_model_version_by_alias(name, "champion")
-        champ_model = mlflow.sklearn.load_model(f"models:/{name}@champion")
+        champ = get_role(name, "champion")
+        champ_model = mlflow.sklearn.load_model(f"models:/{name}/{champ.version}")
         champ_pred = np.clip(champ_model.predict(test[FEATURES]), 0, None)
         champ_m = metrics(test[r["target"]], champ_pred, "champion")
         champ_algo = client.get_run(champ.run_id).data.params.get("model", type(champ_model).__name__)
@@ -414,7 +437,7 @@ for r in results:
     promote = (r["model_poisson_dev"] < champ_m["champion_poisson_dev"]
                and r["model_poisson_dev"] < r["baseline_poisson_dev"] and r["model_mae"] < r["baseline_mae"])
     if promote:
-        client.set_registered_model_alias(name, "champion", new_version)
+        set_role(name, new_version, "champion")
     client.set_model_version_tag(name, str(new_version), "validation_status", "promoted" if promote else "rejected")
     decisions.append({"model": name, "algorithm": r["model"], "champion_algorithm_before": champ_algo,
                       "criterion": "poisson_deviance", "challenger_version": new_version,
