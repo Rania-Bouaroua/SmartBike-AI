@@ -249,7 +249,11 @@ fleet = FleetConfig(n_trucks=3, truck_capacity=30, shift_minutes=240)
 cand = candidates_from_priority(agg, top_n=80)
 plans, kpis = [], []
 for planner in (greedy_plan, optimise_plan):
-    plan, kpi = planner(cand, fleet)
+    try:
+        plan, kpi = planner(cand, fleet)
+    except ImportError:   # ortools absent (Fabric: its protobuf breaks the built-in MLflow) -> greedy plan only
+        print("OR-Tools not installed: optimised plan skipped (run locally for the OR-Tools comparison)")
+        continue
     plans.append(plan)
     kpis.append(kpi)
 routes = pd.concat(plans, ignore_index=True).assign(snapshot_time_local=now_local)
