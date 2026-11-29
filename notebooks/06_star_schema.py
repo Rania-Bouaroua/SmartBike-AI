@@ -204,12 +204,14 @@ keys = F.broadcast(dim_station.select("station_key", "station_id"))
 gbfs_keys = F.broadcast(dim_station.filter(F.col("gbfs_station_id").isNotNull())
                         .select("station_key", F.col("gbfs_station_id").alias("gbfs_id"), "capacity"))
 
-# dim_date: every day of the trip history and of the GBFS recordings.
+# dim_date: every day of the trip history, of the GBFS recordings and of the latest forecast run (notebook 04,
+# which can run days after the last recording).
 status = (status_raw
           .filter(F.year("last_reported") > 2000)                # placeholder rows of not-installed stations
           .withColumn("snapshot_ts", F.col("snapshot_utc").cast("timestamp")))
 bounds = (hourly.select(F.to_date("hour_ts").alias("d"))
           .unionByName(status.select(F.to_date("snapshot_ts").alias("d")))
+          .unionByName(priority.select(F.to_date("snapshot_time_local").alias("d")))
           .agg(F.min("d").alias("d0"), F.max("d").alias("d1")))
 FR_DAYS = {1: "dimanche", 2: "lundi", 3: "mardi", 4: "mercredi", 5: "jeudi", 6: "vendredi", 7: "samedi"}
 FR_MONTHS = {8: "août", 9: "septembre", 10: "octobre", 11: "novembre", 12: "décembre"}
