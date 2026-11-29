@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import json
 import pathlib
 import sys
 import time
@@ -116,11 +117,18 @@ def main() -> int:
 
 def deploy_notebooks(fab: Fabric, only: list[str] | None, apply: bool) -> int:
     print("3. Notebooks")
+    lh_id = fab.find("lakehouses", "lh_smartbike")
     for nb in sorted((ROOT / "notebooks" / "fabric").glob("nb_*.ipynb")):
         if only and nb.stem not in only:
             continue
+        content = json.loads(nb.read_text(encoding="utf-8"))
+        if lh_id and apply:   # attach lh_smartbike as default Lakehouse (otherwise an update detaches it)
+            content.setdefault("metadata", {})["dependencies"] = {"lakehouse": {
+                "default_lakehouse": lh_id, "default_lakehouse_name": "lh_smartbike",
+                "default_lakehouse_workspace_id": fab.ws}}
+        payload = base64.b64encode(json.dumps(content).encode()).decode()
         definition = {"format": "ipynb", "parts": [
-            {"path": "notebook-content.ipynb", "payload": b64(nb), "payloadType": "InlineBase64"}]}
+            {"path": "notebook-content.ipynb", "payload": payload, "payloadType": "InlineBase64"}]}
         nb_id = fab.find("notebooks", nb.stem)
         if nb_id:
             fab.call("POST", f"/notebooks/{nb_id}/updateDefinition", json={"definition": definition})
