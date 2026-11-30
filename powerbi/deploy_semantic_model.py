@@ -74,18 +74,22 @@ MEASURES = {  # table -> [(name, DAX, format, folder)]
         ("Départs", "SUM ( fact_station_hourly[departures] )", NUM0, "4. Demande"),
         ("Arrivées", "SUM ( fact_station_hourly[arrivals] )", NUM0, "4. Demande"),
         ("Flux net (arrivées - départs)", "[Arrivées] - [Départs]", NUM0, "4. Demande"),
+        ("Départs réels (période de test)", "CALCULATE ( [Départs], NOT ISBLANK ( fact_station_hourly[pred_departures] ) )",
+         NUM0, "4. Demande"),
         ("Départs prévus", "SUM ( fact_station_hourly[pred_departures] )", NUM0, "4. Demande"),
         ("Arrivées prévues", "SUM ( fact_station_hourly[pred_arrivals] )", NUM0, "4. Demande"),
     ],
     "fact_station_risk": [
         ("Risque vide sous 2 h (moy.)", "AVERAGE ( fact_station_risk[p_empty] )", PCT, "5. Prévision 2 h"),
         ("Risque plein sous 2 h (moy.)", "AVERAGE ( fact_station_risk[p_full] )", PCT, "5. Prévision 2 h"),
-        ("Vélos à déplacer", "SUM ( fact_station_risk[bikes_to_move] )", NUM0, "5. Prévision 2 h"),
-        ("Stations à risque", 'CALCULATE ( COUNTROWS ( fact_station_risk ), fact_station_risk[risk] <> "ok" )',
+        ("Vélos à déplacer", "SUMX ( fact_station_risk, ABS ( fact_station_risk[bikes_to_move] ) )", NUM0, "5. Prévision 2 h"),
+        ("Stations à risque", 'CALCULATE ( COUNTROWS ( fact_station_risk ), KEEPFILTERS ( fact_station_risk[risk] <> "ok" ) )',
          NUM0, "5. Prévision 2 h"),
     ],
 }
 SORT_BY = {("dim_date", "month_name"): "month", ("dim_date", "day_name"): "day_of_week"}
+FORMATS = {("fact_station_risk", "p_empty"): "0%", ("fact_station_risk", "p_full"): "0%",
+           ("fact_station_availability", "fill_ratio"): "0%"}
 CATEGORY = {("dim_station", "lat"): "Latitude", ("dim_station", "lon"): "Longitude"}
 KEYS = {"station_key", "date_key", "hour_key", "weather_key"}
 
@@ -119,6 +123,8 @@ def table_tmdl(name: str, columns: list[tuple[str, str]]) -> str:
             out += ["\t\tisKey", "\t\tformatString: dd/mm/yyyy"]
         elif dt == "dateTime":
             out.append("\t\tformatString: dd/mm/yyyy hh:nn")
+        elif (name, col) in FORMATS:
+            out.append(f"\t\tformatString: {FORMATS[(name, col)]}")
         if name.startswith("fact_") and col in KEYS:
             out.append("\t\tisHidden")
         if dt in ("int64", "double"):
