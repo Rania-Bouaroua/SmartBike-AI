@@ -23,6 +23,7 @@ import requests
 
 API = "https://api.fabric.microsoft.com/v1"
 NAME = "pl_smartbike_batch"
+WAIT_S = 90  # pause between two notebooks (trial capacity releases a Spark session slowly)
 GBFS_URL = "https://gbfs.citibikenyc.com/"
 NOTEBOOKS = [("NB_01_Bronze_to_Silver", "nb_01_bronze_to_silver", "1:00:00", 1),
              ("NB_02_Silver_to_Gold", "nb_02_silver_to_gold", "1:00:00", 1),
@@ -101,7 +102,15 @@ def pipeline(ws: str, nb_ids: dict, http_id: str, adls_id: str) -> dict:
             "enableStaging": False}}
     acts = [copy]
     prev = copy["name"]
-    for name, nb, timeout, retry in NOTEBOOKS:
+    for i, (name, nb, timeout, retry) in enumerate(NOTEBOOKS):
+        if i > 0:  # let the trial capacity release the previous Spark session (otherwise HTTP 430 + retry)
+            wait_act = {"name": f"Wait_Spark_Release_{i}", "type": "Wait",
+                        "description": "Trial capacity: one Spark session at a time; the previous one needs ~1 min "
+                                       "to be released.",
+                        "dependsOn": [{"activity": prev, "dependencyConditions": ["Succeeded"]}],
+                        "typeProperties": {"waitTimeInSeconds": WAIT_S}}
+            acts.append(wait_act)
+            prev = wait_act["name"]
         act = notebook(name, nb_ids[nb], ws, timeout, retry, prev)
         if nb == "nb_03_ml_demand_forecast":
             act.pop("dependsOn")
