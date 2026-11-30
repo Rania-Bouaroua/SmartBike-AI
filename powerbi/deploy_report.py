@@ -143,13 +143,46 @@ class Page:
                                       "border": [{"properties": {"show": lit(False)}}],
                                       "padding": [{"properties": {"top": lit(0), "bottom": lit(0), "left": lit(0),
                                                                   "right": lit(0)}}]}}, frame=False)
-        self.add(16, 8, 820, HEADER - 12, {"visualType": "textbox", "objects": {"general": [{"properties": {"paragraphs": [
+        self.add(16, 8, 624, HEADER - 12, {"visualType": "textbox", "objects": {"general": [{"properties": {"paragraphs": [
             {"textRuns": [{"value": "SmartBike AI  ·  ", "textStyle": {"fontWeight": "bold", "fontSize": "18pt",
                                                                        "color": SKY}},
                           {"value": title, "textStyle": {"fontWeight": "bold", "fontSize": "18pt",
                                                          "color": "#FFFFFF"}}]},
             {"textRuns": [{"value": subtitle, "textStyle": {"fontSize": "10pt", "color": SUBTLE}}]}]}}]}},
                  frame=False)
+        self.nav()
+
+    def nav(self):
+        """Page navigation buttons in the header; the current page is highlighted (sky fill, ink text)."""
+        n, gap, w, h = len(NAV), 6, 116, 34
+        x0 = W - 16 - n * w - (n - 1) * gap
+        for i, (page, label) in enumerate(NAV):
+            on = page == self.name
+            sel = {"id": "default"}
+            self.add(x0 + i * (w + gap), (HEADER - h) / 2, w, h, {
+                "visualType": "actionButton",
+                "objects": {
+                    "icon": [{"properties": {"shapeType": lit("blank")}, "selector": sel}],
+                    "text": [{"properties": {"show": lit(True)}},
+                             {"properties": {"text": lit(label), "fontColor": color(NAVY if on else "#E4EAF1"),
+                                             "fontSize": lit(10), "bold": lit(on),
+                                             "horizontalAlignment": lit("center")}, "selector": sel},
+                             {"properties": {"fontColor": color(NAVY if on else "#FFFFFF")},
+                              "selector": {"id": "hover"}}],
+                    "fill": [{"properties": {"show": lit(True)}},
+                             {"properties": {"fillColor": color(SKY if on else NAVY), "transparency": lit(0)},
+                              "selector": sel},
+                             {"properties": {"fillColor": color(SKY if on else DEEP), "transparency": lit(0)},
+                              "selector": {"id": "hover"}}],
+                    "outline": [{"properties": {"show": lit(True)}},
+                                {"properties": {"lineColor": color(SKY if on else "#334155"), "weight": lit(1),
+                                                "roundEdge": lit(8)}, "selector": sel}]},
+                "visualContainerObjects": {
+                    "visualLink": [{"properties": {"show": lit(True), "type": lit("PageNavigation"),
+                                                   "navigationSection": lit(page)}}],
+                    "title": [{"properties": {"show": lit(False)}}],
+                    "background": [{"properties": {"show": lit(False)}}],
+                    "border": [{"properties": {"show": lit(False)}}]}}, frame=False)
 
     def card(self, x, y, w, h, measure: dict, label: str, accent: str = INK, featured: bool = False,
              precision: int | None = None):
@@ -189,8 +222,10 @@ class Page:
         self.add(x, y, w, h, {"visualType": vtype, "query": query, "objects": objects}, title=title,
                  filters=filters)
 
-    def slicer(self, x, y, w, h, field: dict, title: str):
+    def slicer(self, x, y, w, h, field: dict, title: str, sync: str | None = None):
         self.add(x, y, w, h, {"visualType": "slicer",
+                              **({"syncGroup": {"groupName": sync, "fieldChanges": True, "filterChanges": True}}
+                                 if sync else {}),
                               "query": {"queryState": {"Values": {"projections": [proj(field)]}}},
                               "objects": {"data": [{"properties": {"mode": lit("Dropdown")}}],
                                           "header": [{"properties": {"show": lit(True), "text": lit(title),
@@ -241,8 +276,11 @@ class Page:
 
 # ---------- pages --------------------------------------------------------------------------------------------------
 def kpi_row(p: Page, cards: list[tuple[dict, str, str]], y=90, h=92):
-    n, gap = len(cards), 12
-    w = (W - 32 - gap * (n - 1)) / n
+    """KPI tiles + the two station filters, synced on every page (a choice on one page applies to all)."""
+    n, gap, sw = len(cards), 12, 110
+    p.slicer(W - 16 - 2 * sw - 8, y, sw, h, ROLE, "Profil", sync="station_role")
+    p.slicer(W - 16 - sw, y, sw, h, BAND, "Taille", sync="capacity_band")
+    w = (W - 32 - 2 * sw - 8 - gap - gap * (n - 1)) / n
     for i, (m, label, accent) in enumerate(cards):
         big = m["Measure"]["Expression"]["SourceRef"]["Entity"] == HR
         p.card(16 + i * (w + gap), y, w, h, m, label, accent, featured=i == 0, precision=2 if big else None)
@@ -289,8 +327,6 @@ def build_pages() -> list[Page]:
          "Places à prévoir à l'ouverture (moy.)"),
     ]:
         p = Page(key, title, sub, accent)
-        p.slicer(856, 8, 200, 62, ROLE, "Profil de station")
-        p.slicer(1064, 8, 200, 62, BAND, "Taille de station")
         kpi_row(p, [(m_last, last_lbl, INK), (m_pct, f"% du temps station {word}", accent),
                     (m_low, low_lbl, accent), (m_avg, avg_lbl, INK), (m_open, open_lbl, INK)])
         p.chart(16, 194, 760, 254, "clusteredColumnChart", HOUR, [(m_pct, f"% du temps {word}", accent)],
@@ -354,6 +390,8 @@ def build_pages() -> list[Page]:
     return pages
 
 
+NAV = [("p1_overview", "Vue d'ensemble"), ("p2_shortage", "Pénurie"), ("p3_docking", "Capacité"),
+       ("p4_demand", "Demande & ML"), ("p5_actions", "Plan d'action")]
 # same colors as RISK in app/dashboard.py
 RISK_COLORS = {"vide maintenant": ROSE, "risque vide": GOLD, "saturee maintenant": NAVY, "risque saturee": BLUE}
 THEME = {"name": "SmartBike AI", "dataColors": [BLUE, ROSE, GOLD, NAVY, CYAN, DEEP, SKY, MUTED],
