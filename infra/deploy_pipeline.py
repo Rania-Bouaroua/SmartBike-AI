@@ -26,7 +26,7 @@ NAME = "pl_smartbike_batch"
 GBFS_URL = "https://gbfs.citibikenyc.com/"
 NOTEBOOKS = [("NB_01_Bronze_to_Silver", "nb_01_bronze_to_silver", "1:00:00", 1),
              ("NB_02_Silver_to_Gold", "nb_02_silver_to_gold", "1:00:00", 1),
-             ("NB_03_ML_Demand_Forecast", "nb_03_ml_demand_forecast", "1:30:00", 0),
+             ("NB_03_ML_Demand_Forecast", "nb_03_ml_demand_forecast", "1:30:00", 1),
              ("NB_04_Station_Priority", "nb_04_station_priority", "0:45:00", 1),
              ("NB_05_Advanced_Aggregations", "nb_05_advanced_aggregations", "1:00:00", 1),
              ("NB_06_Star_Schema", "nb_06_star_schema", "0:45:00", 1)]
