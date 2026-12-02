@@ -38,6 +38,7 @@ StationStateAt(at: datetime) {
 StationOutageMinutes(from_: datetime, to_: datetime) {
     StationStatus
     | where event_time between (from_ .. to_) and is_installed == 1
+    | where bikes_available + docks_available > 0
     | project station_id, station_name, event_time, is_empty = bikes_available == 0, is_full = docks_available == 0
     | order by station_id asc, event_time asc
     // duration of each state = time until the next sample of the same station (capped at 5 min = data gap)

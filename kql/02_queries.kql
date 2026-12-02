@@ -35,7 +35,9 @@ LatestStationStatus
 // For each 15-min window and each station keep the latest state (full snapshots guarantee every station
 // appears in every window), then count empty / full stations and total bikes available.
 StationStatus
-| where event_time > ago(6h) and is_installed == 1 and capacity > 0
+| where event_time > ago(6h) and poll_type == "full" and is_installed == 1 and capacity > 0
+// full snapshots only: with --only-changes a station that did not change is absent from delta polls,
+// so a partial window would under-count empty / full stations
 | summarize arg_max(event_time, bikes_available, docks_available) by station_id, window = bin(event_time, 15m)
 | summarize empty_stations = countif(bikes_available == 0),
             full_stations  = countif(docks_available == 0),
@@ -75,7 +77,7 @@ StationStatus
 
 // ---------- Q5. Rolling average of the network fill ratio (sliding 1-hour window, step 15 min) ----------
 StationStatus
-| where event_time > ago(12h) and is_installed == 1 and capacity > 0
+| where event_time > ago(12h) and poll_type == "full" and is_installed == 1 and capacity > 0
 | summarize arg_max(event_time, fill_ratio) by station_id, window = bin(event_time, 15m)   // latest state per window
 | summarize avg_fill = avg(fill_ratio) by window
 | order by window asc                                                                          // serializes rows for prev()

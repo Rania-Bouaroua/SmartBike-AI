@@ -27,6 +27,7 @@ uid = lambda key: str(uuid.uuid5(NS, key))  # noqa: E731  stable ids -> idempote
 
 STATE = """LatestStationStatus
 | where is_installed == 1 and capacity > 0 and event_time > ago(30m)
+| where bikes_available + docks_available > 0          // 0 bike and 0 dock = station out of order, not "empty"
 | extend threshold = max_of(2, toint(capacity * 0.10))
 | extend state = case(bikes_available == 0, "Vide", bikes_available <= threshold, "Presque vide",
                       docks_available == 0, "Saturée", docks_available <= threshold, "Presque saturée", "OK")
@@ -53,7 +54,7 @@ QUERIES = {
 | extend o = case(state == "Vide", 1, state == "Presque vide", 2, state == "Saturée", 3, state == "Presque saturée", 4, 5)
 | order by o asc | project ['État'] = state, Stations""",
     "q2": """StationStatus
-| where event_time > ago(6h) and is_installed == 1 and capacity > 0
+| where event_time > ago(6h) and poll_type == "full" and is_installed == 1 and capacity > 0   // full snapshots only
 | summarize arg_max(event_time, bikes_available, docks_available) by station_id, window = bin(event_time, 15m)
 | summarize ['Stations vides'] = countif(bikes_available == 0), ['Stations saturées'] = countif(docks_available == 0)
           by window
@@ -80,7 +81,7 @@ QUERIES = {
           ['Heure NY'] = format_datetime(datetime_utc_to_local(event_time, "America/New_York"), "HH:mm")
 | take 200""",
     "q5": """StationStatus
-| where event_time > ago(12h) and is_installed == 1 and capacity > 0
+| where event_time > ago(12h) and poll_type == "full" and is_installed == 1 and capacity > 0
 | summarize arg_max(event_time, fill_ratio) by station_id, window = bin(event_time, 15m)
 | summarize avg_fill = avg(fill_ratio) by window
 | order by window asc
@@ -100,7 +101,7 @@ StationStatus
     "q4": """let start = max_of(ago(6h), toscalar(StationStatus | summarize min(event_time)));
 StationStatus
 | where event_time > start and poll_type == "delta"
-| make-series Changements = count() default = 0 on event_time from bin(start, 5m) to now() step 5m
+| make-series Changements = count() default = 0 on event_time from bin(start, 5m) to bin(now(), 5m) step 5m   // drop the current, partial 5-min bin
 | extend (Anomalie, score, baseline) = series_decompose_anomalies(Changements, 2.5)
 | project event_time, Changements, Anomalie""",
     "q8": """StationOutageMinutes(ago(24h), now())
@@ -119,7 +120,9 @@ StationStatus
 def rule(color: str, op: str = ">", value: str = "0") -> dict:
     return {"id": uid(f"rule-{color}-{op}-{value}"), "ruleType": "colorByCondition", "applyToColumn": None,
             "hideText": False, "applyTo": "cells", "conditions": [{"operator": op, "column": None, "values": [value]}],
-            "chainingOperator": "and", "colorStyle": "bold", "color": color, "tag": "", "icon": "", "ruleName": ""}
+            "chainingOperator": "and", "colorStyle": "bold", "color": color, "tag": "", "ruleName": "",
+            "icon": {"red": "critical", "yellow": "warning", "green": "completed"}.get(color, "circleFill"),
+            "visualType": "card"}
 
 
 def card_opts(color: str | None) -> dict:
