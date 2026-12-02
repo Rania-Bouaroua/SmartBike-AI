@@ -56,7 +56,7 @@
 .alter table StationStatus policy caching hot = 7d
 
 // 4. Materialized view: always-up-to-date latest state per station (cheap for dashboards)
-.create materialized-view with (backfill = true) LatestStationStatus on table StationStatus
+.create ifnotexists materialized-view with (backfill = true) LatestStationStatus on table StationStatus
 {
     StationStatus
     | summarize arg_max(event_time, *) by station_id

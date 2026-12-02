@@ -98,10 +98,13 @@ class JsonlSink:
 class EventstreamSink:
     """Eventstream 'Custom endpoint' exposes an Event Hub-compatible connection string."""
 
-    def __init__(self, conn_str: str, eventhub_name: str | None):
-        from azure.eventhub import EventHubProducerClient
+    def __init__(self, conn_str: str, eventhub_name: str | None, websocket: bool = True):
+        from azure.eventhub import EventHubProducerClient, TransportType
 
-        self.client = EventHubProducerClient.from_connection_string(conn_str, eventhub_name=eventhub_name)
+        # AMQP over WebSocket uses port 443: works behind campus / corporate firewalls that block AMQP port 5671
+        transport = TransportType.AmqpOverWebsocket if websocket else TransportType.Amqp
+        self.client = EventHubProducerClient.from_connection_string(conn_str, eventhub_name=eventhub_name,
+                                                                    transport_type=transport)
 
     def send(self, events):
         from azure.eventhub import EventData
@@ -131,13 +134,14 @@ if __name__ == "__main__":
     p.add_argument("--full-every", type=int, default=15, help="send a full snapshot every N polls")
     p.add_argument("--keyvault", help="Key Vault name holding the connection string")
     p.add_argument("--secret", default="eventstream-conn")
+    p.add_argument("--amqp", action="store_true", help="plain AMQP (port 5671) instead of AMQP over WebSocket (443)")
     a = p.parse_args()
 
     if a.dry_run:
         sink = JsonlSink()
     else:
         conn = get_secret(a.keyvault, a.secret) if a.keyvault else os.environ["EVENTSTREAM_CONNECTION_STRING"]
-        sink = EventstreamSink(conn, os.environ.get("EVENTSTREAM_NAME"))
+        sink = EventstreamSink(conn, os.environ.get("EVENTSTREAM_NAME"), websocket=not a.amqp)
 
     info, previous, i = load_station_info(), {}, 0
     try:

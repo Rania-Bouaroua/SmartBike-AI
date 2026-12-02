@@ -8,7 +8,7 @@
 
 // ---------- A1. Hourly pre-aggregation (materialized view: kept up to date at ingestion time) ----------
 // Power BI DirectQuery / Real-Time Dashboard read this instead of millions of raw events.
-.create materialized-view with (backfill = true) StationHourly on table StationStatus
+.create ifnotexists materialized-view with (backfill = true) StationHourly on table StationStatus
 {
     StationStatus
     | where is_installed == 1 and capacity > 0
