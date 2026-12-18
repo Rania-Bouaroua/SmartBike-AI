@@ -1,5 +1,9 @@
 # Pipeline batch `pl_smartbike_batch`
 
+> **Version déployée** : le pipeline réellement exécuté dans Fabric (12 activités, paramètre `retrain_model`, pauses de
+> 90 s) est généré par [`infra/deploy_pipeline.py`](../infra/deploy_pipeline.py). Le tableau ci-dessous décrit le modèle de
+> référence initial (ingestion mensuelle des archives), conservé comme extension possible.
+
 [`pl_smartbike_batch.json`](pl_smartbike_batch.json) décrit le pipeline au format JSON Data Factory/Fabric. C'est un **modèle de
 référence** : les identifiants de connexions, notebooks et espace de travail sont propres à chaque tenant, donc on recrée le
 pipeline dans l'éditeur Fabric en suivant ce fichier (≈ 10 min), puis on peut exporter la version réelle (*View → Edit JSON code*)

@@ -1,5 +1,9 @@
 # Rapport Power BI — `rpt_smartbike`
 
+> **Version déployée** : le modèle `sm_smartbike_star` et le rapport `rpt_smartbike` (5 pages) sont créés automatiquement
+> par [`deploy_semantic_model.py`](deploy_semantic_model.py) et [`deploy_report.py`](deploy_report.py). Ce guide garde la
+> conception d'origine et les étapes manuelles équivalentes.
+
 Le fichier .pbix se construit dans Power BI (Service Fabric ou Desktop) à partir des tables Gold. Ce guide donne
 le modèle, les mesures DAX ([`measures.dax`](measures.dax)) et la conception de chaque page.
 **Chaque page répond à une question explicite** (exigence F du cahier des charges).
