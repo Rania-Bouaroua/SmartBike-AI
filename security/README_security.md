@@ -83,3 +83,21 @@ AzureDiagnostics
 
 ## 7. Coûts et nettoyage
 Voir [`docs/cost_and_inventory.md`](../docs/cost_and_inventory.md) et [`infra/cleanup.ps1`](../infra/cleanup.ps1).
+
+## Démonstration rejouable des Azure Policies (aucune ressource créée)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File security/demo/policy_deny_demo.ps1
+```
+Le script demande à Azure Resource Manager de **valider** 4 déploiements d'un compte de stockage dans `rg-smartbike-dev` :
+
+| Cas | Demande | Résultat attendu |
+|---|---|---|
+| 1 | région `norwayeast` (autorisée par l'abonnement étudiant, hors de notre zone) | **refus** `smartbike-allowed-locations` |
+| 2 | sans tag `project` | **refus** `smartbike-require-project-tag` |
+| 3 | accès public aux blobs activé | **refus** `smartbike-deny-public-blob` |
+| 4 | témoin conforme (`germanywestcentral`, tag, privé) | validation réussie |
+
+Résultat obtenu le 2026-12-18 : les 3 refus (`RequestDisallowedByPolicy`, effet *deny*) et le témoin accepté.
+Remarque : une région comme `westeurope` est refusée encore plus tôt par la restriction de l'abonnement étudiant
+(`RequestDisallowedByAzure`) ; `norwayeast` permet de montrer que c'est bien **notre** politique qui bloque.
