@@ -31,3 +31,7 @@ build/
 
 # cloud screenshots (contain e-mail / subscription id) - kept out of the public repo
 docs/screenshots/
+
+# demo video (generated, large)
+docs/demo_video/_build/
+docs/demo_video/*.mp4

@@ -67,15 +67,16 @@ s2 = box(3, 46, 23, 13, "Open-Meteo", "API REST JSON\nmétéo horaire NYC")
 s3 = box(3, 24, 23, 15, "Citi Bike GBFS", "API JSON temps réel\nstation_status (~60 s)\nstation_information")
 
 # --- ingestion
-i1 = box(33, 58, 21, 20, "Fabric Data Factory", "pl_smartbike_batch\nCopy HTTP→ADLS (unzip)\nmensuel (J+8) + notebooks")
+i1 = box(33, 58, 21, 20, "Fabric Data Factory", "pl_smartbike_batch\n12 activités : Copy HTTP→ADLS\n+ 6 notebooks enchaînés")
 i2 = box(33, 24, 21, 17, "Collecteur Python", "gbfs_collector.py\npoll 60 s · deltas\n+ snapshot complet /15 min")
 
 # --- storage / batch
 st = box(61, 68, 22, 13, "ADLS Gen2", "stsmartbikedev · landing\n(Bronze physique, Cool 30 j)")
 lh = box(87, 68, 22, 13, "Lakehouse", "lh_smartbike (OneLake)\nraccourci Files/bronze\nTables/ Delta")
-sp = box(61, 49, 48, 15, "Apache Spark (notebooks 01-02 · 05)",
+sp = box(61, 49, 48, 15, "Apache Spark (notebooks 01-02 · 05-06)",
          "Bronze → Silver : typage, dédup, contrôles qualité,\nréconciliation des IDs de stations, météo horaire\n"
-         "Silver → Gold : grille station×heure, KPI, profils (Delta)\n05 : fenêtres glissantes, CUBE, flux O-D, rééquilibrage")
+         "Silver → Gold : grille station×heure, KPI, profils (Delta)"
+         "\n05 : fenêtres, CUBE, flux O-D · 06 : schéma en étoile (dim_*, fact_*)")
 
 # --- real time
 es = box(61, 21, 15, 15, "Eventstream", "es_smartbike_status\ncustom endpoint")
@@ -89,7 +90,8 @@ pr = box(116, 47.5, 22, 11, "Notebook 04 · priorités",
          "état live + prévision météo\n→ risque vide/saturée\n→ vélos à déplacer\n→ API FastAPI + app Streamlit")
 
 # --- consumption
-bi = box(145, 62, 22, 18, "Power BI (Direct Lake)", "KPI, tendances, carte,\nheatmap, météo,\ninterventions prioritaires")
+bi = box(145, 62, 22, 18, "Power BI (Direct "
+                          "Lake)", "sm_smartbike_star\n26 mesures DAX\nrpt_smartbike : 5 pages\n(pénurie, capacité, actions)")
 rtd = box(145, 40, 22, 14, "Real-Time Dashboard", "état du réseau\nrafraîchi 30 s")
 act = box(145, 22, 22, 12, "Activator + alert_monitor", "station vide ≥ 10 min\nflux interrompu\nqualité · dérive modèle")
 
@@ -102,7 +104,7 @@ arrow(i1, st, "Copy", dy=(5, 0))
 arrow(st, lh, "shortcut\n(zéro copie)")
 arrow(lh, sp, side=("b", "t"), dy=(0, 13))
 arrow(i1, sp, "déclenche", side=("r", "l"), dy=(-6, 0))
-arrow(i2, es, "AMQP/TLS\nJSON events")
+arrow(i2, es, "WebSocket 443\nJSON events")
 arrow(es, eh)
 arrow(eh, kq)
 arrow(sp, ml, "gold_station_hourly", side=("r", "l"), dy=(5, 0))
@@ -116,8 +118,8 @@ arrow(kq, act, "règle Activator", side=("r", "l"), dy=(-4, 0))
 items = ["Entra ID + RBAC : Admin / Data Engineer / Analyst (moindre privilège)",
          "Key Vault : chaîne Eventstream, aucun secret dans Git, pas de clé de stockage",
          "Azure Policy : régions UE, tag obligatoire, stockage non public · TLS 1.2",
-         "Purview : classification localisation/ride_id, lignage · rétention 30 j (KQL), 365 j (ADLS)",
-         "Log Analytics : audit Key Vault/Storage · budget 20 € + alerte · cleanup.ps1"]
+         "Classification localisation/ride_id (Purview : conçu) · rétention 30 j (KQL), 365 j (ADLS)",
+         "Log Analytics : audit Key Vault/Storage · suivi des coûts · cleanup.ps1"]
 for k, t in enumerate(items):
     ax.text(3 + (k % 2) * 84, 9.3 - (k // 2) * 3.3, "• " + t, fontsize=7.8, va="center")
 
