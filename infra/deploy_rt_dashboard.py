@@ -101,7 +101,8 @@ StationStatus
     "q4": """let start = max_of(ago(6h), toscalar(StationStatus | summarize min(event_time)));
 StationStatus
 | where event_time > start and poll_type == "delta"
-| make-series Changements = count() default = 0 on event_time from bin(start, 5m) to bin(now(), 5m) step 5m   // drop the current, partial 5-min bin
+// "to bin(now(), 5m)" drops the current, partial 5-min bin
+| make-series Changements = count() default = 0 on event_time from bin(start, 5m) to bin(now(), 5m) step 5m
 | extend (Anomalie, score, baseline) = series_decompose_anomalies(Changements, 2.5)
 | project event_time, Changements, Anomalie""",
     "q8": """StationOutageMinutes(ago(24h), now())
