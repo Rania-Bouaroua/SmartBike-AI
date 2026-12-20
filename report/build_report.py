@@ -490,6 +490,17 @@ fig("05_policies.png", "Azure Policy : 3 définitions personnalisées assignées
 fig("11_policy_deny_demo.png", "Démonstration Azure Policy (validation seule) : 3 demandes non conformes refusées, 1 "
                                "demande conforme acceptée")
 fig("07_log_analytics.png", "Espace Log Analytics log-smartbike-dev (Germany West Central) avec les tags obligatoires du projet")
+doc.add_heading("Rôles dans l'espace de travail Fabric", level=2)
+para("Les mêmes personas sont appliquées dans l'espace de travail **ws-smartbike-dev** (attributions ajoutées le 20/12/2026 "
+     "via l'API REST Fabric `roleAssignments`, puis vérifiées en se connectant avec chaque compte). Tous les membres voient les "
+     "mêmes éléments ; ce sont les **actions disponibles** qui changent.")
+add_table([["Action", "Rania (Admin)", "Salma (Contributor)", "Oumaima (Viewer)"],
+           ["Gérer l'accès (ajouter / retirer des membres)", "oui", "non", "non"],
+           ["Créer un élément, importer", "oui", "oui", "non"],
+           ["Exécuter un notebook (Run all), se connecter à Spark", "oui", "oui", "non (grisé)"],
+           ["Partager un élément", "oui", "non (grisé)", "non (grisé)"]])
+fig("14_fabric_workspace_roles.png", "Le même espace Fabric vu par les 3 comptes : barre d'outils de l'espace de travail puis "
+                                     "d'un notebook ; les commandes disponibles suivent le rôle (moindre privilège)")
 # 9 ------------------------------------------------------------------
 page_break()
 doc.add_heading("9. Machine Learning et extensions avancées", level=1)
